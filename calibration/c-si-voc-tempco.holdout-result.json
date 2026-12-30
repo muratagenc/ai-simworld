@@ -1,0 +1,10 @@
+{
+ "n": 498,
+ "skipped": 2,
+ "measured_median_mV_K": -2.1023520833333333,
+ "world_median_mV_K": -1.9903877982627827,
+ "median_error_mV_K": 0.1305486605627446,
+ "MAE_mV_K": 0.2201751257598033,
+ "relative_MAE_percent": 10.699899901518402,
+ "pass": true
+}
