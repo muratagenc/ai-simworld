@@ -18,7 +18,7 @@ from . import laws, materials, pv
 
 PKG = Path(__file__).resolve().parent
 CALIBRATION = {
-    "c-Si dVoc/dT vs 498 hold-out NREL CEC modules": "PASS (median error +0.13 mV/K, relative MAE 10.7 %)",
+    "c-Si dVoc/dT vs 498 hold-out NREL CEC modules": "PASS on the pre-registered rule (median error +0.13 mV/K, relative MAE 10.7 %); post hoc: no per-module skill (r = -0.29, worse than the median baseline)",
     "NOCT heat balance vs 500 CEC modules": "PASS (45.3 C vs measured median 46.2 C, MAE 1.6 C)",
     "PTC/STC field power vs 298 CEC modules": "FAIL (+1.8 points too optimistic at field temperature)",
     "Shockley-Queisser limit, AM1.5G": "PASS (33.77 % at 1.34 eV; literature 33.7 %)",
