@@ -1,0 +1,9 @@
+{
+  "name": "whole power output in the field-like PTC condition relative to STC, vs measured modules",
+  "registered": "see git commit time; written BEFORE any PTC comparison was run",
+  "data": "NREL SAM CEC module library 2019-03-05 (pvlib 0.16.2): Technology == Mono-c-Si, Bifacial == 0, N_s > 0, A_c > 0, STC > 0, PTC > 0; pandas sample(300, random_state=4); measured ratio = PTC / STC",
+  "conditions": "PTC: 1000 W/m2, ambient 20 C, wind 1 m/s, maximum-power operation; STC: 1000 W/m2, cell 25 C",
+  "method": "AM1.5G; Si Eg(T) Varshni; ERE per module solved so world Voc(25 C) = V_oc_ref/N_s; cell temperature from the heat balance with heat = 1000*0.95 - STC/A_c (W/m2), h_conv = 5.7+3.8 v, emissivity 0.85, 2 sides (same as the NOCT check); world ratio = P_world(T_cell)/P_world(25 C); nothing fitted to PTC",
+  "pass_if": {"abs_median_error_points": 1.5, "MAE_points": 2.0},
+  "otherwise": "world version rejected for field power (not tuned)"
+}
