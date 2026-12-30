@@ -1,0 +1,8 @@
+{
+ "n": 298,
+ "measured_median_pct": 90.01212016253808,
+ "world_median_pct": 91.67135892706281,
+ "median_error_points": 1.7754173450923005,
+ "MAE_points": 2.221817294266368,
+ "pass": false
+}
