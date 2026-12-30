@@ -96,5 +96,36 @@ class Photovoltaics(unittest.TestCase):
         self.assertLess(out["eff"], lab["eff"])                      # a hot, still day costs efficiency
 
 
+@unittest.skipIf(pv is None, "numpy/scipy not available (run with .venv/bin/python)")
+class Worlds(unittest.TestCase):
+    def test_tandem_radiative_limit_and_ledger(self):
+        from ai_simworld import worlds
+        r = worlds.evaluate({"junctions": [{"eg_ev": 1.68}, {"eg_ev": 1.12}]})
+        self.assertTrue(r["ok"], r.get("laws"))
+        self.assertAlmostEqual(r["metrics"]["voc"]["value"], 2.259, delta=0.01)    # radiative 2T Voc, 1.68/1.12 eV
+        self.assertTrue(40 < r["metrics"]["efficiency"]["value"] < 46)
+
+    def test_costs_lower_efficiency_and_unknown_knobs_are_refused(self):
+        from ai_simworld import worlds
+        base = {"junctions": [{"eg_ev": 1.68, "ere": 1e-2}, {"eg_ev": 1.12, "ere": 1e-4}]}
+        a = worlds.evaluate(base)["metrics"]["efficiency"]["value"]
+        b = worlds.evaluate(dict(base, r_s_ohm_cm2=2.0, parasitic_absorption=0.05))["metrics"]["efficiency"]["value"]
+        self.assertLess(b, a)
+        bad = worlds.evaluate({"junctions": [{"eg_ev": 1.3, "gain": 5}]})
+        self.assertFalse(bad["ok"]); self.assertIn("unknown parameter", bad["config_problems"][0])
+        self.assertFalse(worlds.evaluate({"junctions": [{"eg_ev": 1.1}, {"eg_ev": 1.7}]})["ok"])   # top must be wider
+
+    def test_outdoor_runs_hotter_and_cli(self):
+        import io, json, contextlib, tempfile
+        from ai_simworld import worlds, __main__ as cli
+        r = worlds.evaluate({"junctions": [{"material": "Si", "ere": 1e-3}], "conditions": {"mode": "outdoor", "t_amb_c": 35}})
+        self.assertTrue(r["ok"]); self.assertGreater(r["metrics"]["t_cell"]["value"], 308.15)
+        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); json.dump({"junctions": [{"eg_ev": 1.34}]}, f); f.close()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cli.main(["eval", "solar.cell", f.name])
+        self.assertEqual(code, 0); self.assertAlmostEqual(json.loads(out.getvalue())["metrics"]["efficiency"]["value"], 33.77, delta=0.1)
+
+
 if __name__ == "__main__":
     unittest.main()
