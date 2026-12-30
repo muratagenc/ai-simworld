@@ -1,0 +1,9 @@
+{
+  "name": "module operating temperature (NOCT) from the heat balance vs measured modules",
+  "registered": "see git commit time of this file; written BEFORE any NOCT comparison was run (no development look at all)",
+  "data": "NREL SAM CEC module library 2019-03-05 (pvlib 0.16.2): Technology in {Mono-c-Si, Multi-c-Si}, T_NOCT > 0, Bifacial == 0; pandas sample(500, random_state=3)",
+  "conditions": "NOCT: 800 W/m2, ambient 20 C, wind 1 m/s, open rack, open circuit (no electrical output)",
+  "method": "pv.cell_temperature with heat = absorbed 800*(1-0.05 front reflection) W/m2, 2 sides, h_conv = 5.7 + 3.8*v (McAdams wind correlation, source TO FETCH), emissivity 0.85 both sides, sky = ambient; nothing fitted",
+  "pass_if": {"abs_median_error_C": 3.0, "MAE_C": 4.0},
+  "otherwise": "world version rejected for module thermal behaviour (not tuned)"
+}
