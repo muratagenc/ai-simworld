@@ -80,6 +80,11 @@ class Photovoltaics(unittest.TestCase):
         self.assertIn(best, (1.1, 1.35))                             # the SQ optimum lies near 1.1-1.4 eV
         self.assertTrue(0.28 < effs[best] < 0.35, effs)              # blackbody-sun SQ maximum is about 31-33 %
 
+    def test_band_gap_shrinks_with_temperature(self):
+        from ai_simworld import materials
+        self.assertAlmostEqual(materials.band_gap("Si", 298.15), 1.125, delta=0.002)
+        self.assertLess(materials.band_gap("Si", 340.0), materials.band_gap("Si", 300.0))
+
     def test_heat_balance_and_outdoor_temperature(self):
         t = pv.cell_temperature(700.0, t_amb=298.15, h_conv=10.0, emissivity=0.9)
         sides = 2
