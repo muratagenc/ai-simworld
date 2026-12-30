@@ -1,0 +1,11 @@
+{
+  "name": "PTC check C after the B failure: world v1.2 (light that passes every junction heats the module back, back_absorptance 1.0)",
+  "registered": "see git commit time of this file; written BEFORE this comparison was run on this sample",
+  "why": "check B (v2-checks) FAILED (+2.85 points): sub-gap light left the module instead of heating it. Fixed in code; B stays FAIL.",
+  "pool": "Mono-c-Si, Bifacial == 0, N_s > 0, A_c > 0, STC > 0, PTC > 0, EXCLUDING sample(300, random_state=4) and the B sample (sample(300, random_state=5) of the rest)",
+  "sample": "pandas sample(300, random_state=7)",
+  "method": "as check B (Si diffusion dark current, per-cell Rs from CEC R_s, outdoor 20 C / 1 m/s), plus reflectance 0.05 (the same front reflection as the NOCT check) and back_absorptance 1.0",
+  "pass_if": {"abs_median_error_points": 1.5, "MAE_points": 2.0},
+  "skill_if": "MAE below the MAE of the constant predictor 90.01 %",
+  "otherwise": "recorded as FAIL / NO SKILL; not tuned"
+}

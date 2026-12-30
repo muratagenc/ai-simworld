@@ -26,7 +26,8 @@ CALIBRATION = {
 LEFT_OUT = ["drift-diffusion and transport barriers (lumped series resistance only)",
             "photon recycling and luminescent coupling between subcells",
             "Urbach tails / non-step absorptance (unless an absorptance curve is given)",
-            "Auger/SRH-specific temperature dependence of the dark current (radiative J0 / ERE form; see the PTC FAIL)",
+            "Auger/SRH-specific lifetime physics (dark current: radiative + diffusion-type T^3 exp(-Eg/kT) for Si, "
+            "without the temperature dependence of lifetimes and diffusion lengths)",
             "degradation, ion migration, hysteresis",
             "angle of incidence, spectral mismatch of real days (AM1.5G only)"]
 
@@ -48,10 +49,11 @@ def _spectrum():
 
 
 JUNCTION = {"eg_ev": (0.5, 3.5), "ere": (1e-12, 1.0), "absorbed_fraction": (0.0, 1.0), "material": None,
-            "deg_dt_ev_per_k": (-2e-3, 0.0)}
+            "deg_dt_ev_per_k": (-2e-3, 0.0), "j0_model": None}
+J0_MODELS = ("radiative_ere", "diffusion")
 CONDITIONS = {"mode": None, "t_cell_c": (-40.0, 120.0), "t_amb_c": (-40.0, 60.0), "wind_m_s": (0.0, 30.0),
               "emissivity": (0.0, 1.0)}
-CELL = {"junctions": None, "reflectance": (0.0, 1.0), "parasitic_absorption": (0.0, 1.0),
+CELL = {"junctions": None, "reflectance": (0.0, 1.0), "parasitic_absorption": (0.0, 1.0), "back_absorptance": (0.0, 1.0),
         "r_s_ohm_cm2": (0.0, 100.0), "r_sh_ohm_cm2": (1.0, 1e12), "conditions": None}
 
 
@@ -76,6 +78,8 @@ def validate(cfg: dict) -> list:
         if not isinstance(j, dict):
             probs.append(f"junction {i}: must be an object"); continue
         probs += _check_keys(j, JUNCTION, f"junction {i}")
+        if j.get("j0_model", "radiative_ere") not in J0_MODELS:
+            probs.append(f"junction {i}: j0_model must be one of {J0_MODELS}")
         if "eg_ev" not in j and j.get("material") not in materials.VARSHNI:
             probs.append(f"junction {i}: give eg_ev, or material in {sorted(materials.VARSHNI)}")
     if len(js) == 2 and all("eg_ev" in j for j in js) and js[0]["eg_ev"] <= js[1]["eg_ev"]:
@@ -91,6 +95,25 @@ def _eg(j: dict, t: float) -> float:
     if j.get("material") in materials.VARSHNI and "eg_ev" not in j:
         return materials.band_gap(j["material"], t)
     return j["eg_ev"] + j.get("deg_dt_ev_per_k", 0.0) * (t - 298.15)
+
+
+T_REF = 298.15
+
+
+def _j0(j: dict, eg: float, t: float) -> float:
+    """Dark saturation current density (A/m2). ERE is defined at 25 C.
+    radiative_ere: J0 = J0_rad(Eg, T) / ERE (the non-radiative part scales like the radiative one).
+    diffusion (default for material "Si"): J0 = J0_rad(Eg, T) + J0_nr, with the non-radiative part set by ERE at
+    25 C and scaled like ni^2 = Nc Nv exp(-Eg(T)/kT), i.e. T^3 exp(-Eg(T)/kT) (textbook diffusion-limited dark
+    current; the weak temperature dependence of diffusion length and lifetime is left out)."""
+    ere = j.get("ere", 1.0)
+    model = j.get("j0_model", "diffusion" if j.get("material") == "Si" and "eg_ev" not in j else "radiative_ere")
+    if model == "radiative_ere" or ere >= 1.0:
+        return pv.j0_radiative(eg, t) / ere
+    eg_ref = _eg(j, T_REF)
+    nr_ref = pv.j0_radiative(eg_ref, T_REF) * (1.0 / ere - 1.0)
+    kt, kt_ref = pv.KB * t / pv.Q, pv.KB * T_REF / pv.Q
+    return pv.j0_radiative(eg, t) + nr_ref * (t / T_REF) ** 3 * math.exp(-(eg / kt - eg_ref / kt_ref))
 
 
 def _electrical(cfg: dict, wl, irr, t: float) -> dict:
@@ -111,8 +134,10 @@ def _electrical(cfg: dict, wl, irr, t: float) -> dict:
         jsc = pv.Q * float(pv.integrate.trapezoid(a * pv.photon_flux(wl, irr), wl))
         p_abs += float(pv.integrate.trapezoid(a * irr, wl))
         remaining = remaining - a
-        subs.append({"eg": eg, "jsc": jsc, "j0": pv.j0_radiative(eg, t) / j.get("ere", 1.0)})
-    p_trans = float(pv.integrate.trapezoid(remaining * irr, wl))
+        subs.append({"eg": eg, "jsc": jsc, "j0": _j0(j, eg, t)})
+    p_through = float(pv.integrate.trapezoid(remaining * irr, wl))   # light that got through every junction
+    back = cfg.get("back_absorptance", 1.0)                         # module back (encapsulant, backsheet) turns it into heat
+    p_trans, p_back = (1 - back) * p_through, back * p_through
     p_refl = refl * p_in
     p_para = (1 - refl) * para * p_in
     jmax = min(s["jsc"] for s in subs)
@@ -133,7 +158,7 @@ def _electrical(cfg: dict, wl, irr, t: float) -> dict:
     voc = volts(0.0)
     ff = p_el / (voc * jmax) if voc * jmax > 0 else 0.0
     return {"p_in": p_in, "p_refl": p_refl, "p_para": p_para, "p_trans": p_trans, "p_abs": p_abs, "p_el": p_el,
-            "heat": p_abs - p_el, "voc": voc, "jsc": jmax, "ff": ff, "subcells": subs}
+            "heat": p_abs - p_el + p_back, "voc": voc, "jsc": jmax, "ff": ff, "subcells": subs}
 
 
 def evaluate(cfg: dict) -> dict:

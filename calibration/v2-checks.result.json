@@ -1,0 +1,27 @@
+{
+ "world_hash": "dac2e30f719a9edc",
+ "A_tempco": {
+  "n": 396,
+  "measured_median": -2.1031500000000003,
+  "world_median": -2.1598622271859993,
+  "median_error": -0.043563795816704776,
+  "MAE": 0.16059213624178315,
+  "relative_MAE_percent": 7.9493803870091275,
+  "constant_MAE": 0.16917167481541778,
+  "pearson_r": 0.17073128176307928,
+  "pass": true,
+  "skill": true
+ },
+ "B_ptc": {
+  "n": 296,
+  "measured_median": 89.90876360716278,
+  "world_median": 92.79011723337972,
+  "median_error": 2.849998689355651,
+  "MAE": 3.0774838776051223,
+  "relative_MAE_percent": 3.451494342325191,
+  "constant_MAE": 1.3439921783227546,
+  "pearson_r": 0.25553960597386,
+  "pass": false,
+  "skill": false
+ }
+}
