@@ -1,6 +1,6 @@
 {
   "name": "c-Si open-circuit voltage temperature coefficient vs measured modules",
-  "registered": "2026-12-29 19:31 EST, BEFORE looking at the hold-out sample",
+  "registered": "2026-12-29 19:29 EST (commit c591440), BEFORE looking at the hold-out sample",
   "data": "NREL SAM CEC module library 2019-03-05 (shipped in pvlib 0.16.2, BSD-3-Clause): Technology == Mono-c-Si, N_s > 0, beta_oc < 0; per cell = beta_oc / N_s",
   "method": "AM1.5G (ASTM G173, pvlib); Eg(T) Varshni Si; ERE solved so that world Voc(25 C) = measured V_oc_ref / N_s; world dVoc/dT by +-5 K central difference; no parameter fitted to beta_oc",
   "development_sample": "pandas sample(200, random_state=1) - used during development (v0 without Eg(T): MAE 22.2 %, with Eg(T): MAE 12.8 %, median error +0.133 mV/K)",
