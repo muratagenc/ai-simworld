@@ -1,11 +1,94 @@
+"""ai-simworld core tests: universal laws and code-owned PV physics (no network, no downloads)."""
+import math
 import unittest
 
-from ai_simworld import __main__ as app
+from ai_simworld import laws
+
+try:
+    import numpy as np
+    from ai_simworld import pv
+except ImportError:          # the project venv (.venv) has numpy/scipy; plain python3 may not
+    pv = None
 
 
-class Basics(unittest.TestCase):
-    def test_run(self):
-        self.assertEqual(app.main(["run"]), 0)
+def ok_result(**over):
+    r = {"metrics": {"eff": {"value": 0.3, "unit": "1"}},
+         "ledger": {"energy": {"system": "closed", "in": {"sun": 1000.0}, "out": {"el": 300.0, "heat": 700.0}},
+                    "temperatures": {"cell": 300.0}, "fractions": {"eff": 0.3}}}
+    r["ledger"].update(over)
+    return r
+
+
+class Laws(unittest.TestCase):
+    def test_clean_result_passes(self):
+        self.assertEqual(laws.check(ok_result()), [])
+
+    def test_each_law(self):
+        bad = {
+            "energy": {"system": "closed", "in": {"sun": 1000.0}, "out": {"el": 300.0, "heat": 800.0}},
+            "temperatures": {"cell": -1.0},
+            "fractions": {"eff": 1.2},
+            "amounts": {"x": -0.1},
+            "species": {"H2": {"in": 1, "out": 0, "atoms": {"H": 2}}, "H2O": {"in": 0, "out": 1, "atoms": {"H": 2, "O": 1}}},
+            "bounds": [{"metric": "eff", "max": 0.2}],
+        }
+        p = laws.check(ok_result(**bad))
+        for word in ("energy not conserved", "temperature", "fraction", "amount", "atoms of O", "no declared assumption"):
+            self.assertTrue(any(word in x for x in p), (word, p))
+
+    def test_open_system_out_cannot_exceed_in(self):
+        r = ok_result(energy={"system": "open", "in": {"sun": 100.0}, "out": {"el": 150.0}})
+        self.assertTrue(any("exceeds energy in" in x for x in laws.check(r)))
+
+    def test_units_finiteness_and_required_blocks(self):
+        r = ok_result()
+        r["metrics"]["v"] = {"value": float("nan"), "unit": "V"}
+        r["metrics"]["w"] = {"value": 1.0, "unit": "furlongs"}
+        p = laws.check(r, required_blocks=("energy", "species"))
+        self.assertTrue(any("finite" in x for x in p) and any("unit" in x for x in p) and any("species" in x for x in p))
+
+    def test_declared_bound(self):
+        r = ok_result(bounds=[{"metric": "eff", "max": 0.25, "why": "single junction, 1 sun, radiative limit"}])
+        self.assertTrue(any("exceeds its bound" in x for x in laws.check(r)))
+
+
+@unittest.skipIf(pv is None, "numpy/scipy not available (run with .venv/bin/python)")
+class Photovoltaics(unittest.TestCase):
+    def setUp(self):
+        self.wl, self.irr = pv.blackbody_spectrum(5778.0, 1000.0)
+
+    def test_energy_ledger_closes(self):
+        e = pv.electrical(self.wl, self.irr, 1.34, 300.0, ere=0.01, reflectance=0.03)
+        total = e["p_refl"] + e["p_trans"] + e["p_el"] + e["heat"]
+        self.assertAlmostEqual(total, e["p_in"], delta=1e-6 * e["p_in"])
+        self.assertLess(e["voc"], 1.34)
+        self.assertTrue(0 < e["ff"] < 1)
+
+    def test_physics_directions(self):
+        base = pv.electrical(self.wl, self.irr, 1.34, 300.0)
+        hot = pv.electrical(self.wl, self.irr, 1.34, 340.0)
+        lossy = pv.electrical(self.wl, self.irr, 1.34, 300.0, ere=1e-3)
+        self.assertLess(hot["voc"], base["voc"])                     # hotter cell: lower voltage
+        self.assertLess(hot["eff"], base["eff"])
+        drop = base["voc"] - lossy["voc"]                            # Voc loss = (kT/q) ln(1/ERE)
+        self.assertAlmostEqual(drop, pv.KB * 300 / pv.Q * math.log(1e3), delta=0.002)
+        self.assertAlmostEqual(base["jsc"], hot["jsc"], delta=1e-9 * base["jsc"])   # same light, same current
+
+    def test_detailed_balance_peak_is_physical(self):
+        effs = {eg: pv.electrical(self.wl, self.irr, eg, 300.0)["eff"] for eg in (0.7, 1.1, 1.35, 1.6, 2.2)}
+        best = max(effs, key=effs.get)
+        self.assertIn(best, (1.1, 1.35))                             # the SQ optimum lies near 1.1-1.4 eV
+        self.assertTrue(0.28 < effs[best] < 0.35, effs)              # blackbody-sun SQ maximum is about 31-33 %
+
+    def test_heat_balance_and_outdoor_temperature(self):
+        t = pv.cell_temperature(700.0, t_amb=298.15, h_conv=10.0, emissivity=0.9)
+        sides = 2
+        shed = sides * (10.0 * (t - 298.15) + 0.9 * pv.SIGMA * (t ** 4 - 298.15 ** 4))
+        self.assertAlmostEqual(shed, 700.0, delta=1e-6)
+        lab = pv.operate(self.wl, self.irr, 1.34, t_amb=298.15, h_conv=10.0, fixed_t_cell=298.15, ere=0.01)
+        out = pv.operate(self.wl, self.irr, 1.34, t_amb=308.15, h_conv=5.0, ere=0.01)
+        self.assertGreater(out["t_cell"], 308.15)
+        self.assertLess(out["eff"], lab["eff"])                      # a hot, still day costs efficiency
 
 
 if __name__ == "__main__":
