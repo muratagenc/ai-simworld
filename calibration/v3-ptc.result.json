@@ -1,0 +1,12 @@
+{
+ "world_hash": "9153454f0a25e579",
+ "n": 297,
+ "measured_median": 89.92677391267111,
+ "world_median": 90.42618644876045,
+ "median_error": 0.448694744571668,
+ "MAE": 1.29804815835691,
+ "constant_MAE": 1.3059704595334785,
+ "pearson_r": 0.14998838282828839,
+ "pass": true,
+ "skill": true
+}

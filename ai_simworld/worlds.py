@@ -18,10 +18,15 @@ from . import laws, materials, pv
 
 PKG = Path(__file__).resolve().parent
 CALIBRATION = {
-    "c-Si dVoc/dT vs 498 hold-out NREL CEC modules": "PASS on the pre-registered rule (median error +0.13 mV/K, relative MAE 10.7 %); post hoc: no per-module skill (r = -0.29, worse than the median baseline)",
-    "NOCT heat balance vs 500 CEC modules": "PASS (45.3 C vs measured median 46.2 C, MAE 1.6 C)",
-    "PTC/STC field power vs 298 CEC modules": "FAIL (+1.8 points too optimistic at field temperature)",
     "Shockley-Queisser limit, AM1.5G": "PASS (33.77 % at 1.34 eV; literature 33.7 %)",
+    "c-Si dVoc/dT, 498 hold-out modules (v1)": "PASS on the rule (median +0.13 mV/K); no per-module skill (r = -0.29)",
+    "c-Si dVoc/dT, 396 fresh modules (v1.1, Si diffusion dark current)": "PASS (median -0.04 mV/K, rel. MAE 7.9 %); "
+        "skill vs constant predictor: barely (MAE 0.161 vs 0.169, r = 0.17)",
+    "NOCT heat balance, 500 modules": "PASS (45.3 C vs measured median 46.2 C, MAE 1.6 C)",
+    "PTC/STC field power, 298 modules (v1)": "FAIL (+1.8 points)",
+    "PTC/STC field power, 296 fresh modules (v1.1)": "FAIL (+2.85 points; found the bug: sub-gap light did not heat the module)",
+    "PTC/STC field power, 297 fresh modules (v1.2)": "PASS (median +0.45 points, MAE 1.30); per-module skill: none in "
+        "practice (MAE 1.298 vs constant 1.306, r = 0.15)",
 }
 LEFT_OUT = ["drift-diffusion and transport barriers (lumped series resistance only)",
             "photon recycling and luminescent coupling between subcells",
@@ -163,8 +168,8 @@ def _electrical(cfg: dict, wl, irr, t: float) -> dict:
 
 def evaluate(cfg: dict) -> dict:
     probs = validate(cfg)
-    world = {"name": "solar.cell", "version": "1", "hash": code_hash(),
-             "status": "calibrated-partial (see calibration: 3 PASS, 1 FAIL)", "calibration": CALIBRATION,
+    world = {"name": "solar.cell", "version": "1.2", "hash": code_hash(),
+             "status": "calibrated on averages (5 PASS, 2 FAIL kept on record); little per-module skill", "calibration": CALIBRATION,
              "left_out": LEFT_OUT}
     if probs:
         return {"world": world, "ok": False, "config_problems": probs}
@@ -211,6 +216,6 @@ def _db_limit(n: int) -> float:
     return {1: 0.338, 2: 0.46}[n]       # 1J computed here (33.77 %); 2J series ~45-46 % (detailed balance, 1 sun)
 
 
-WORLDS = {"solar.cell": {"version": "1", "evaluate": evaluate,
+WORLDS = {"solar.cell": {"version": "1.2", "evaluate": evaluate,
                          "summary": "single-junction or two-terminal tandem solar cell under AM1.5G; lab (STC), NOCT or "
                                     "outdoor with heat balance; law-checked energy ledger"}}

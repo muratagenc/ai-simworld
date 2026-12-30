@@ -19,3 +19,10 @@ spread 0.134 vs measured 0.245 mV/K, and the world's MAE (0.220 mV/K) is WORSE t
 every module (0.183 mV/K). Conclusion: the world reproduces the typical c-Si module, not module-to-module differences
 (its only per-module input is Voc; real differences come from wafer quality, passivation, Auger/SRH balance, which the
 world does not model). Future calibration rules must also beat the constant-median baseline.
+
+## World v1.1 / v1.2 (2026-12-30, each check pre-registered on a fresh sample)
+| check | data | result | verdict |
+|---|---|---|---|
+| A: c-Si dVoc/dT (v1.1: Si diffusion-type dark current T^3 exp(-Eg/kT)) | 396 fresh modules | median -0.04 mV/K, rel. MAE 7.9 %, MAE 0.161 vs constant 0.169, r = 0.17 | PASS; skill barely |
+| B: PTC/STC (v1.1 + per-module Rs) | 296 fresh modules | world 92.8 % vs 89.9 %, median +2.85 points | **FAIL** (bug: light through the cell left the module instead of heating it) |
+| C: PTC/STC (v1.2: module back absorbs it, reflectance 0.05) | 297 fresh modules | world 90.4 % vs 89.9 %, median +0.45, MAE 1.30 vs constant 1.31, r = 0.15 | PASS; no practical per-module skill |
