@@ -1,0 +1,12 @@
+{
+ "n": 500,
+ "world_NOCT_C": 45.3,
+ "measured_median_C": 46.2,
+ "measured_p5_p95": [
+  43.8,
+  49.9
+ ],
+ "median_error_C": -0.9046063105012792,
+ "MAE_C": 1.575083314446832,
+ "pass": true
+}
