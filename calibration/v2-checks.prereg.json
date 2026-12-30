@@ -1,0 +1,20 @@
+{
+  "name": "world v1.1 (Si diffusion-type dark current; per-module series resistance from data) - fresh-sample checks",
+  "registered": "see git commit time of this file; written BEFORE either comparison was run on these samples",
+  "data": "NREL SAM CEC module library 2019-03-05 (pvlib 0.16.2)",
+  "check_A_tempco": {
+    "pool": "Mono-c-Si, N_s > 0, beta_oc < 0, EXCLUDING the earlier development sample (sample(200, random_state=1)) and hold-out (sample(500, random_state=2) of the rest)",
+    "sample": "pandas sample(400, random_state=6)",
+    "method": "worlds.evaluate solar.cell, junction material Si (j0_model diffusion), ERE solved so Voc(25 C) = V_oc_ref/N_s; dVoc/dT by +-5 K at STC; nothing fitted to beta_oc",
+    "pass_if": {"abs_median_error_mV_per_K": 0.30, "relative_MAE_percent": 15.0},
+    "skill_if": "MAE below the MAE of the constant predictor -2.1024 mV/K (measured median of the earlier hold-out)"
+  },
+  "check_B_ptc": {
+    "pool": "Mono-c-Si, Bifacial == 0, N_s > 0, A_c > 0, STC > 0, PTC > 0, EXCLUDING the earlier PTC sample (sample(300, random_state=4))",
+    "sample": "pandas sample(300, random_state=5)",
+    "method": "as the earlier PTC check, plus j0_model diffusion and per-cell series resistance r_s = R_s/N_s * (A_c/N_s) * 1e4 ohm cm2 from the CEC data; heat balance at 1000 W/m2, 20 C, 1 m/s via the world's outdoor mode; world ratio = P(field)/P(STC)",
+    "pass_if": {"abs_median_error_points": 1.5, "MAE_points": 2.0},
+    "skill_if": "MAE below the MAE of the constant predictor 90.01 % (measured median of the earlier PTC sample)"
+  },
+  "otherwise": "recorded as FAIL / NO SKILL; not tuned"
+}
